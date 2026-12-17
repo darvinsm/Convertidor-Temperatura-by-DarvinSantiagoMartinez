@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertidor de Unidades de Temperatura — °C, °F, °R y K</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: '#f8fafc',
+            card: '#ffffff',
+            ink: '#0f172a',
+            muted: '#475569',
+            border: '#e2e8f0',
+            accent: {
+              DEFAULT: '#0284c7',
+              hover: '#0369a1',
+              soft: '#e0f2fe',
+            },
+            thermal: {
+              cryo: '#2563eb',
+              cold: '#0ea5e9',
+              mild: '#10b981',
+              warm: '#f59e0b',
+              hot: '#ef4444',
+            }
+          },
+          boxShadow: {
+            card: '0 1px 3px 0 rgb(15 23 42 / 0.05), 0 1px 2px -1px rgb(15 23 42 / 0.04)',
+            elevated: '0 10px 25px -5px rgb(15 23 42 / 0.06), 0 8px 10px -6px rgb(15 23 42 / 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"].temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].temp-slider::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 24%, #10b981 48%, #f59e0b 74%, #ef4444 100%);
+    }
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      margin-top: -6px;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    input[type="range"].temp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+      border-color: #0369a1;
+    }
+    input[type="range"].temp-slider::-moz-range-track {
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 24%, #10b981 48%, #f59e0b 74%, #ef4444 100%);
+    }
+    input[type="range"].temp-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #0284c7;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .thermo-bar {
+      background: linear-gradient(180deg, #ef4444 0%, #f59e0b 28%, #10b981 52%, #0ea5e9 76%, #1d4ed8 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 truncate">
+            Convertidor de Unidades de Temperatura
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 truncate">
+            Conversión simultánea en tiempo real entre Celsius (°C), Fahrenheit (°F), Rankine (°R) y Kelvin (K)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <label for="precision-select" class="text-xs font-medium text-slate-600 whitespace-nowrap">
+          Decimales:
+        </label>
+        <select
+          id="precision-select"
+          aria-label="Cantidad de decimales"
+          class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-800 focus:border-sky-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-600/20 transition"
+        >
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="4">4</option>
+          <option value="6">6</option>
+          <option value="auto">Exacto</option>
+        </select>
+
+        <button
+          id="reset-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-sky-600/25 transition"
+          title="Restablecer a 25 °C"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Restablecer</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div
+      id="abs-zero-banner"
+      role="status"
+      aria-live="polite"
+      class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 flex items-start gap-3"
+    >
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      </svg>
+      <div>
+        <span class="font-semibold">Por debajo del cero absoluto:</span>
+        <span id="abs-zero-text">
+          La temperatura ingresada es menor que 0 K (−273.15 °C / −459.67 °F / 0 °R), límite físico inferior de la energía térmica clásica. La conversión matemática se muestra igualmente.
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section aria-labelledby="input-heading" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-card p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="input-heading" class="text-base font-semibold text-slate-900">
+              Valor de entrada y escala origen
+            </h2>
+            <span id="thermal-regime-badge" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span id="thermal-regime-label">Temperatura ambiente</span>
+            </span>
+          </div>
+
+          <div>
+            <span class="block text-xs font-medium text-slate-500 mb-2">Selecciona la escala de origen:</span>
+            <div id="source-unit-group" role="radiogroup" aria-label="Escala de temperatura de origen" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                data-unit="C"
+                role="radio"
+                aria-checked="true"
+                class="unit-tab flex flex-col items-start rounded-xl border-2 border-sky-600 bg-sky-50/70 px-3.5 py-2.5 text-left transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+              >
+                <span class="text-xs font-semibold text-sky-800">Celsius</span>
+                <span class="text-base font-bold font-mono-num text-sky-950">°C</span>
+              </button>
+              <button
+                type="button"
+                data-unit="F"
+                role="radio"
+                aria-checked="false"
+                class="unit-tab flex flex-col items-start rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-slate-300 hover:bg-slate-50 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+              >
+                <span class="text-xs font-medium text-slate-500">Fahrenheit</span>
+                <span class="text-base font-bold font-mono-num text-slate-800">°F</span>
+              </button>
+              <button
+                type="button"
+                data-unit="R"
+                role="radio"
+                aria-checked="false"
+                class="unit-tab flex flex-col items-start rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-slate-300 hover:bg-slate-50 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+              >
+                <span class="text-xs font-medium text-slate-500">Rankine</span>
+                <span class="text-base font-bold font-mono-num text-slate-800">°R</span>
+              </button>
+              <button
+                type="button"
+                data-unit="K"
+                role="radio"
+                aria-checked="false"
+                class="unit-tab flex flex-col items-start rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-slate-300 hover:bg-slate-50 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+              >
+                <span class="text-xs font-medium text-slate-500">Kelvin</span>
+                <span class="text-base font-bold font-mono-num text-slate-800">K</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="temp-input" class="text-xs font-medium text-slate-600">
+                Temperatura en <span id="input-unit-name" class="font-semibold text-slate-900">Celsius (°C)</span>
+              </label>
+              <button
+                id="clear-btn"
+                type="button"
+                class="text-xs font-medium text-sky-700 hover:text-sky-900 focus:outline-none"
+              >
+                Limpiar valor
+              </button>
+            </div>
+            <div class="relative flex items-center">
+              <input
+                id="temp-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                value="25"
+                aria-describedby="input-validation-msg"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50/60 pr-20 pl-4 py-3 text-2xl sm:text-3xl font-bold font-mono-num text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-600/15 transition"
+              />
+              <span
+                id="input-symbol-badge"
+                class="absolute right-3.5 inline-flex items-center justify-center rounded-lg bg-slate-200/80 px-2.5 py-1 text-sm font-bold font-mono-num text-slate-800 select-none"
+              >
+                °C
+              </span>
+            </div>
+            <p id="input-validation-msg" class="mt-1.5 text-xs text-rose-600 hidden" role="alert">
+              Ingresa un número válido (por ejemplo: -40, 25 o 373.15).
+            </p>
+          </div>
+
+          <div class="pt-1 space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>Ajuste rápido por deslizador</span>
+              <span id="slider-range-label" class="font-mono-num">Rango: −273.15 °C a 1000.00 °C</span>
+            </div>
+            <input
+              id="temp-slider"
+              type="range"
+              class="temp-slider w-full"
+              aria-label="Deslizador de temperatura"
+            />
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100">
+          <span class="block text-xs font-medium text-slate-500 mb-2.5">Puntos de referencia rápidos:</span>
+          <div id="presets-container" class="flex flex-wrap gap-2"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="thermo-heading" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-card p-5 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="thermo-heading" class="text-base font-semibold text-slate-900">
+            Escala térmica visual
+          </h2>
+          <span class="text-xs font-mono-num text-slate-500">0 K a 1000 K</span>
+        </div>
+
+        <div class="flex items-center gap-5 my-2 flex-1 min-h-[230px]">
+          <div class="flex flex-col items-center h-full py-1 select-none" aria-hidden="true">
+            <span class="text-[11px] font-mono-num text-slate-400 mb-1">1000 K</span>
+            <div class="relative w-6 flex-1 min-h-[175px] rounded-full bg-slate-100 border border-slate-300 p-0.5 flex flex-col justify-end overflow-hidden">
+              <div id="thermo-fill" class="w-full rounded-full thermo-bar transition-all duration-150" style="height: 29.8%;"></div>
+            </div>
+            <div id="thermo-bulb" class="w-11 h-11 -mt-1.5 rounded-full border-2 border-slate-300 flex items-center justify-center shadow-inner transition-colors duration-150 bg-emerald-500">
+              <div class="w-4 h-4 rounded-full bg-white/40"></div>
+            </div>
+            <span class="text-[11px] font-mono-num text-slate-400 mt-1">0 K</span>
+          </div>
+
+          <div class="flex-1 space-y-2.5 text-xs">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <div class="text-slate-500 mb-0.5">Fracción de energía térmica (0 K – 1000 K)</div>
+              <div id="kelvin-progress-text" class="text-lg font-bold font-mono-num text-slate-900">298.15 K (29.8%)</div>
+            </div>
+
+            <div class="space-y-1.5 text-slate-600">
+              <div class="flex items-center justify-between py-1 border-b border-slate-100">
+                <span class="font-medium text-slate-700">Ebullición del agua (1 atm)</span>
+                <span class="font-mono-num text-slate-800">100 °C · 212 °F</span>
+              </div>
+              <div class="flex items-center justify-between py-1 border-b border-slate-100">
+                <span class="font-medium text-slate-700">Temperatura corporal</span>
+                <span class="font-mono-num text-slate-800">37 °C · 98.6 °F</span>
+              </div>
+              <div class="flex items-center justify-between py-1 border-b border-slate-100">
+                <span class="font-medium text-slate-700">Congelación del agua</span>
+                <span class="font-mono-num text-slate-800">0 °C · 32 °F</span>
+              </div>
+              <div class="flex items-center justify-between py-1">
+                <span class="font-medium text-slate-700">Cero absoluto</span>
+                <span class="font-mono-num text-slate-800">0 K · −273.15 °C</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="results-heading" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="results-heading" class="text-base font-semibold text-slate-900">
+          Resultados en las cuatro escalas
+        </h2>
+        <span class="text-xs text-slate-500">Haz clic en «Copiar» para copiar cualquier valor</span>
+      </div>
+
+      <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <article data-card-unit="C" class="result-card bg-white rounded-2xl border-2 border-sky-600 shadow-card p-5 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Celsius</h3>
+                <p class="text-xs text-slate-500">Escala centígrada</p>
+              </div>
+              <span class="inline-flex items-center rounded-md bg-sky-100 px-2 py-0.5 text-xs font-bold font-mono-num text-sky-800">
+                °C
+              </span>
+            </div>
+            <div id="val-C" class="text-2xl sm:text-3xl font-bold font-mono-num text-slate-900 break-all py-1">
+              25.00 °C
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <code class="text-[11px] font-mono-num text-slate-500 truncate" title="K − 273.15">°C = K − 273.15</code>
+            <button
+              type="button"
+              data-copy-unit="C"
+              class="copy-btn inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+            >
+              <span class="copy-label">Copiar</span>
+            </button>
+          </div>
+        </article>
+
+        <article data-card-unit="F" class="result-card bg-white rounded-2xl border border-slate-200 shadow-card p-5 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Fahrenheit</h3>
+                <p class="text-xs text-slate-500">Sistema anglosajón</p>
+              </div>
+              <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold font-mono-num text-slate-700">
+                °F
+              </span>
+            </div>
+            <div id="val-F" class="text-2xl sm:text-3xl font-bold font-mono-num text-slate-900 break-all py-1">
+              77.00 °F
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <code class="text-[11px] font-mono-num text-slate-500 truncate" title="(°C × 9/5) + 32">°F = (°C × 9/5) + 32</code>
+            <button
+              type="button"
+              data-copy-unit="F"
+              class="copy-btn inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+            >
+              <span class="copy-label">Copiar</span>
+            </button>
+          </div>
+        </article>
+
+        <article data-card-unit="R" class="result-card bg-white rounded-2xl border border-slate-200 shadow-card p-5 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Rankine</h3>
+                <p class="text-xs text-slate-500">Escala absoluta °F</p>
+              </div>
+              <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold font-mono-num text-slate-700">
+                °R
+              </span>
+            </div>
+            <div id="val-R" class="text-2xl sm:text-3xl font-bold font-mono-num text-slate-900 break-all py-1">
+              536.67 °R
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <code class="text-[11px] font-mono-num text-slate-500 truncate" title="°F + 459.67">°R = °F + 459.67</code>
+            <button
+              type="button"
+              data-copy-unit="R"
+              class="copy-btn inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+            >
+              <span class="copy-label">Copiar</span>
+            </button>
+          </div>
+        </article>
+
+        <article data-card-unit="K" class="result-card bg-white rounded-2xl border border-slate-200 shadow-card p-5 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Kelvin</h3>
+                <p class="text-xs text-slate-500">Unidad SI absoluta</p>
+              </div>
+              <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold font-mono-num text-slate-700">
+                K
+              </span>
+            </div>
+            <div id="val-K" class="text-2xl sm:text-3xl font-bold font-mono-num text-slate-900 break-all py-1">
+              298.15 K
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <code class="text-[11px] font-mono-num text-slate-500 truncate" title="°C + 273.15">K = °C + 273.15</code>
+            <button
+              type="button"
+              data-copy-unit="K"
+              class="copy-btn inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30"
+            >
+              <span class="copy-label">Copiar</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="formulas-heading" class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 id="formulas-heading" class="text-base font-semibold text-slate-900">
+            Fórmulas de conversión aplicadas
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Se utiliza la constante exacta de desplazamiento térmico <span class="font-mono-num">273.15</span> y <span class="font-mono-num">459.67</span> con relación <span class="font-mono-num">9/5 = 1.8</span>.
+          </p>
+        </div>
+        <span class="text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200/70 rounded-lg px-2.5 py-1">
+          Escala activa: <span id="active-formula-unit" class="font-bold">°C</span>
+        </span>
+      </div>
+
+      <div id="formulas-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+    </section>
+  </main>
+
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs sm:text-sm font-medium shadow-elevated flex items-center gap-2"
+  >
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-message">Copiado al portapapeles</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const KELVIN_OFFSET = 273.15;
+      const RANKINE_OFFSET = 459.67;
+      const FAHRENHEIT_OFFSET = 32;
+      const RATIO_F_TO_C = 9 / 5;
+
+      const UNITS = {
+        C: {
+          code: 'C',
+          name: 'Celsius',
+          symbol: '°C',
+          labelFull: 'Celsius (°C)',
+          sliderMin: -273.15,
+          sliderMax: 1000,
+          sliderStep: 0.5,
+          defaultVal: 25
+        },
+        F: {
+          code: 'F',
+          name: 'Fahrenheit',
+          symbol: '°F',
+          labelFull: 'Fahrenheit (°F)',
+          sliderMin: -459.67,
+          sliderMax: 1832,
+          sliderStep: 1,
+          defaultVal: 77
+        },
+        R: {
+          code: 'R',
+          name: 'Rankine',
+          symbol: '°R',
+          labelFull: 'Rankine (°R)',
+          sliderMin: 0,
+          sliderMax: 2291.67,
+          sliderStep: 1,
+          defaultVal: 536.67
+        },
+        K: {
+          code: 'K',
+          name: 'Kelvin',
+          symbol: 'K',
+          labelFull: 'Kelvin (K)',
+          sliderMin: 0,
+          sliderMax: 1273.15,
+          sliderStep: 0.5,
+          defaultVal: 298.15
+        }
+      };
+
+      const PRESETS = [
+        { label: 'Cero absoluto', celsius: -273.15 },
+        { label: 'Hielo seco', celsius: -78.5 },
+        { label: 'Congelación agua', celsius: 0 },
+        { label: 'Ambiente', celsius: 25 },
+        { label: 'Corporal', celsius: 37 },
+        { label: 'Ebullición agua', celsius: 100 },
+        { label: 'Horno alto', celsius: 500 }
+      ];
+
+      const state = {
+        sourceUnit: 'C',
+        rawInput: '25',
+        numericValue: 25,
+        isValid: true,
+        precision: '2'
+      };
+
+      const dom = {
+        unitTabs: Array.from(document.querySelectorAll('.unit-tab')),
+        resultCards: Array.from(document.querySelectorAll('.result-card')),
+        copyButtons: Array.from(document.querySelectorAll('.copy-btn')),
+        tempInput: document.getElementById('temp-input'),
+        inputUnitName: document.getElementById('input-unit-name'),
+        inputSymbolBadge: document.getElementById('input-symbol-badge'),
+        inputValidationMsg: document.getElementById('input-validation-msg'),
+        clearBtn: document.getElementById('clear-btn'),
+        resetBtn: document.getElementById('reset-btn'),
+        precisionSelect: document.getElementById('precision-select'),
+        tempSlider: document.getElementById('temp-slider'),
+        sliderRangeLabel: document.getElementById('slider-range-label'),
+        presetsContainer: document.getElementById('presets-container'),
+        absZeroBanner: document.getElementById('abs-zero-banner'),
+        thermalRegimeBadge: document.getElementById('thermal-regime-badge'),
+        thermalRegimeLabel: document.getElementById('thermal-regime-label'),
+        thermoFill: document.getElementById('thermo-fill'),
+        thermoBulb: document.getElementById('thermo-bulb'),
+        kelvinProgressText: document.getElementById('kelvin-progress-text'),
+        activeFormulaUnit: document.getElementById('active-formula-unit'),
+        formulasGrid: document.getElementById('formulas-grid'),
+        vals: {
+          C: document.getElementById('val-C'),
+          F: document.getElementById('val-F'),
+          R: document.getElementById('val-R'),
+          K: document.getElementById('val-K')
+        },
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      let toastTimer = null;
+
+      function convertFromUnit(value, fromUnit) {
+        let c;
+        switch (fromUnit) {
+          case 'C':
+            c = value;
+            break;
+          case 'F':
+            c = (value - FAHRENHEIT_OFFSET) / RATIO_F_TO_C;
+            break;
+          case 'R':
+            c = (value - RANKINE_OFFSET - FAHRENHEIT_OFFSET) / RATIO_F_TO_C;
+            break;
+          case 'K':
+            c = value - KELVIN_OFFSET;
+            break;
+          default:
+            c = value;
+        }
+
+        const f = c * RATIO_F_TO_C + FAHRENHEIT_OFFSET;
+        const k = c + KELVIN_OFFSET;
+        const r = k * RATIO_F_TO_C;
+
+        return { C: c, F: f, R: r, K: k };
+      }
+
+      function convertFromCelsius(c, toUnit) {
+        switch (toUnit) {
+          case 'C':
+            return c;
+          case 'F':
+            return c * RATIO_F_TO_C + FAHRENHEIT_OFFSET;
+          case 'R':
+            return (c + KELVIN_OFFSET) * RATIO_F_TO_C;
+          case 'K':
+            return c + KELVIN_OFFSET;
+          default:
+            return c;
+        }
+      }
+
+      function formatNumber(num) {
+        if (!Number.isFinite(num)) return '—';
+        const cleanNum = Object.is(num, -0) || Math.abs(num) < 1e-12 ? 0 : num;
+        if (state.precision === 'auto') {
+          return Number(cleanNum.toPrecision(8)).toString();
+        }
+        const decimals = parseInt(state.precision, 10);
+        return cleanNum.toFixed(decimals);
+      }
+
+      function formatWithUnit(num, unitCode) {
+        const sym = UNITS[unitCode].symbol;
+        if (!state.isValid || !Number.isFinite(num)) {
+          return `— ${sym}`;
+        }
+        return `${formatNumber(num)} ${sym}`;
+      }
+
+      function parseNumericInput(raw) {
+        const trimmed = raw.trim().replace(',', '.');
+        if (trimmed === '' || trimmed === '-' || trimmed === '+' || trimmed === '.' || trimmed === '-.') {
+          return { valid: false, value: NaN };
+        }
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          return { valid: false, value: NaN };
+        }
+        return { valid: true, value: parsed };
+      }
+
+      function getThermalRegime(kelvin) {
+        if (kelvin < 0) {
+          return {
+            label: 'Bajo cero absoluto',
+            badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+            dotClass: 'bg-amber-600',
+            bulbClass: 'bg-indigo-700'
+          };
+        }
+        if (kelvin < 200) {
+          return {
+            label: 'Criogénico',
+            badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
+            dotClass: 'bg-blue-600',
+            bulbClass: 'bg-blue-600'
+          };
+        }
+        if (kelvin < 273.15) {
+          return {
+            label: 'Bajo cero (°C)',
+            badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+            dotClass: 'bg-sky-500',
+            bulbClass: 'bg-sky-500'
+          };
+        }
+        if (kelvin <= 303.15) {
+          return {
+            label: 'Temperatura ambiente',
+            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            dotClass: 'bg-emerald-500',
+            bulbClass: 'bg-emerald-500'
+          };
+        }
+        if (kelvin <= 373.15) {
+          return {
+            label: 'Térmico / Caliente',
+            badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+            dotClass: 'bg-amber-500',
+            bulbClass: 'bg-amber-500'
+          };
+        }
+        return {
+          label: 'Alta temperatura',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+          dotClass: 'bg-rose-600',
+          bulbClass: 'bg-rose-600'
+        };
+      }
+
+      function showToast(msg) {
+        dom.toastMessage.textContent = msg;
+        dom.toast.classList.remove('opacity-0', 'translate-y-2');
+        dom.toast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toast.classList.remove('opacity-100', 'translate-y-0');
+          dom.toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(`Copiado: ${text}`),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(`Copiado: ${text}`);
+        } catch (_err) {
+          showToast('No se pudo copiar automáticamente');
+        }
+      }
+
+      function renderPresets() {
+        dom.presetsContainer.innerHTML = '';
+        PRESETS.forEach((preset) => {
+          const converted = convertFromCelsius(preset.celsius, state.sourceUnit);
+          const formattedVal = Number.isInteger(converted)
+            ? String(converted)
+            : converted.toFixed(2).replace(/\.?0+$/, '');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 hover:text-sky-900 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition focus:outline-none focus:ring-2 focus:ring-sky-600/25';
+          btn.textContent = `${preset.label} (${formattedVal} ${UNITS[state.sourceUnit].symbol})`;
+          btn.addEventListener('click', () => {
+            const valStr = Number.isInteger(converted)
+              ? String(converted)
+              : String(Number(converted.toFixed(4)));
+            state.rawInput = valStr;
+            state.numericValue = Number(valStr);
+            state.isValid = true;
+            dom.tempInput.value = valStr;
+            syncUI();
+          });
+          dom.presetsContainer.appendChild(btn);
+        });
+      }
+
+      function renderFormulas(srcUnitCode) {
+        const sym = UNITS[srcUnitCode].symbol;
+        const formulaMap = {
+          C: [
+            { target: 'Fahrenheit (°F)', expr: `( ${sym} × 9/5 ) + 32` },
+            { target: 'Rankine (°R)', expr: `( ${sym} + 273.15 ) × 9/5` },
+            { target: 'Kelvin (K)', expr: `${sym} + 273.15` }
+          ],
+          F: [
+            { target: 'Celsius (°C)', expr: `( ${sym} − 32 ) × 5/9` },
+            { target: 'Rankine (°R)', expr: `${sym} + 459.67` },
+            { target: 'Kelvin (K)', expr: `( ${sym} + 459.67 ) × 5/9` }
+          ],
+          R: [
+            { target: 'Celsius (°C)', expr: `( ${sym} − 491.67 ) × 5/9` },
+            { target: 'Fahrenheit (°F)', expr: `${sym} − 459.67` },
+            { target: 'Kelvin (K)', expr: `${sym} × 5/9` }
+          ],
+          K: [
+            { target: 'Celsius (°C)', expr: `${sym} − 273.15` },
+            { target: 'Fahrenheit (°F)', expr: `( ${sym} × 9/5 ) − 459.67` },
+            { target: 'Rankine (°R)', expr: `${sym} × 9/5` }
+          ]
+        };
+
+        const items = formulaMap[srcUnitCode] || formulaMap.C;
+        dom.activeFormulaUnit.textContent = sym;
+        dom.formulasGrid.innerHTML = '';
+
+        items.forEach((item) => {
+          const box = document.createElement('div');
+          box.className = 'rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-1.5';
+          const title = document.createElement('div');
+          title.className = 'text-xs font-semibold text-slate-700';
+          title.textContent = `A ${item.target}`;
+          const code = document.createElement('code');
+          code.className = 'text-xs sm:text-sm font-mono-num text-sky-900 font-medium';
+          code.textContent = item.expr;
+          box.appendChild(title);
+          box.appendChild(code);
+          dom.formulasGrid.appendChild(box);
+        });
+      }
+
+      function syncSourceUnitButtons() {
+        dom.unitTabs.forEach((btn) => {
+          const u = btn.getAttribute('data-unit');
+          const active = u === state.sourceUnit;
+          btn.setAttribute('aria-checked', String(active));
+          if (active) {
+            btn.className =
+              'unit-tab flex flex-col items-start rounded-xl border-2 border-sky-600 bg-sky-50/80 px-3.5 py-2.5 text-left transition focus:outline-none focus:ring-2 focus:ring-sky-600/30';
+          } else {
+            btn.className =
+              'unit-tab flex flex-col items-start rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-slate-300 hover:bg-slate-50 transition focus:outline-none focus:ring-2 focus:ring-sky-600/30';
+          }
+        });
+
+        dom.resultCards.forEach((card) => {
+          const u = card.getAttribute('data-card-unit');
+          const active = u === state.sourceUnit;
+          if (active) {
+            card.className =
+              'result-card bg-white rounded-2xl border-2 border-sky-600 shadow-card p-5 flex flex-col justify-between transition';
+          } else {
+            card.className =
+              'result-card bg-white rounded-2xl border border-slate-200 shadow-card p-5 flex flex-col justify-between transition';
+          }
+        });
+
+        const unitCfg = UNITS[state.sourceUnit];
+        dom.inputUnitName.textContent = unitCfg.labelFull;
+        dom.inputSymbolBadge.textContent = unitCfg.symbol;
+        dom.tempSlider.min = String(unitCfg.sliderMin);
+        dom.tempSlider.max = String(unitCfg.sliderMax);
+        dom.tempSlider.step = String(unitCfg.sliderStep);
+        dom.sliderRangeLabel.textContent = `Rango: ${unitCfg.sliderMin} ${unitCfg.symbol} a ${unitCfg.sliderMax} ${unitCfg.symbol}`;
+      }
+
+      function syncUI() {
+        syncSourceUnitButtons();
+        renderPresets();
+        renderFormulas(state.sourceUnit);
+
+        if (!state.isValid) {
+          dom.inputValidationMsg.classList.remove('hidden');
+          dom.absZeroBanner.classList.add('hidden');
+          ['C', 'F', 'R', 'K'].forEach((u) => {
+            dom.vals[u].textContent = `— ${UNITS[u].symbol}`;
+          });
+          dom.kelvinProgressText.textContent = '— K';
+          dom.thermoFill.style.height = '0%';
+          return;
+        }
+
+        dom.inputValidationMsg.classList.add('hidden');
+
+        const results = convertFromUnit(state.numericValue, state.sourceUnit);
+
+        ['C', 'F', 'R', 'K'].forEach((u) => {
+          dom.vals[u].textContent = formatWithUnit(results[u], u);
+        });
+
+        const clampedForSlider = Math.max(
+          Number(dom.tempSlider.min),
+          Math.min(Number(dom.tempSlider.max), state.numericValue)
+        );
+        dom.tempSlider.value = String(clampedForSlider);
+
+        const isBelowAbsZero = results.K < -1e-9;
+        if (isBelowAbsZero) {
+          dom.absZeroBanner.classList.remove('hidden');
+        } else {
+          dom.absZeroBanner.classList.add('hidden');
+        }
+
+        const regime = getThermalRegime(results.K);
+        dom.thermalRegimeLabel.textContent = regime.label;
+        dom.thermalRegimeBadge.className = `inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${regime.badgeClass}`;
+        dom.thermoBulb.className = `w-11 h-11 -mt-1.5 rounded-full border-2 border-slate-300 flex items-center justify-center shadow-inner transition-colors duration-150 ${regime.bulbClass}`;
+
+        const pct = Math.max(0, Math.min(100, (results.K / 1000) * 100));
+        dom.thermoFill.style.height = `${pct.toFixed(2)}%`;
+        dom.kelvinProgressText.textContent = `${formatNumber(results.K)} K (${pct.toFixed(1)}%)`;
+      }
+
+      dom.unitTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextUnit = btn.getAttribute('data-unit');
+          if (!nextUnit || nextUnit === state.sourceUnit) return;
+
+          if (state.isValid) {
+            const currentResults = convertFromUnit(state.numericValue, state.sourceUnit);
+            const convertedVal = currentResults[nextUnit];
+            const cleanVal = Number(convertedVal.toFixed(6));
+            state.numericValue = cleanVal;
+            state.rawInput = String(cleanVal);
+            dom.tempInput.value = String(cleanVal);
+          }
+
+          state.sourceUnit = nextUnit;
+          syncUI();
+        });
+      });
+
+      dom.tempInput.addEventListener('input', (e) => {
+        const raw = e.target.value;
+        state.rawInput = raw;
+        const parsed = parseNumericInput(raw);
+        state.isValid = parsed.valid;
+        if (parsed.valid) {
+          state.numericValue = parsed.value;
+        }
+        syncUI();
+      });
+
+      dom.tempSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (!Number.isFinite(val)) return;
+        const cleanVal = Number(val.toFixed(2));
+        state.numericValue = cleanVal;
+        state.rawInput = String(cleanVal);
+        state.isValid = true;
+        dom.tempInput.value = String(cleanVal);
+        syncUI();
+      });
+
+      dom.precisionSelect.addEventListener('change', (e) => {
+        state.precision = e.target.value;
+        syncUI();
+      });
+
+      dom.clearBtn.addEventListener('click', () => {
+        state.rawInput = '';
+        state.isValid = false;
+        dom.tempInput.value = '';
+        dom.tempInput.focus();
+        syncUI();
+      });
+
+      dom.resetBtn.addEventListener('click', () => {
+        state.sourceUnit = 'C';
+        state.precision = '2';
+        dom.precisionSelect.value = '2';
+        state.rawInput = '25';
+        state.numericValue = 25;
+        state.isValid = true;
+        dom.tempInput.value = '25';
+        syncUI();
+        showToast('Restablecido a 25.00 °C');
+      });
+
+      dom.copyButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const unitCode = btn.getAttribute('data-copy-unit');
+          if (!state.isValid || !unitCode) return;
+          const results = convertFromUnit(state.numericValue, state.sourceUnit);
+          const textToCopy = formatWithUnit(results[unitCode], unitCode);
+          copyTextToClipboard(textToCopy);
+        });
+      });
+
+      syncUI();
+    })();
+  </script>
+</body>
+</html>
